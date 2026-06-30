@@ -1,0 +1,138 @@
+{
+  "h0_hf_comparison": {
+    "spearman_rho": 0.23004240246056779,
+    "top10_overlap": 6,
+    "conclusion": "有差异"
+  },
+  "synthetic_control": {
+    "avg_risk_reduction_pct": 1.2760853115469217,
+    "excess_risk_orig": 2.644715189933777,
+    "excess_risk_cf": 2.57085235118866,
+    "excess_risk_reduction_pct": 2.7928466182767497,
+    "control_baseline": 2.9872944355010986,
+    "placebo_reduction_pct": 0.5258873687125742,
+    "placebo_pass": true
+  },
+  "scenario_details": [
+    {
+      "date": "2022-01",
+      "intl_shock": 0.25743308663368225,
+      "risk_orig": 4.427182674407959,
+      "risk_cf": 4.3903279304504395,
+      "risk_reduction_pct": 0.8324649184942245,
+      "control_mean": 2.9872944355010986,
+      "control_std": 0.5512906908988953,
+      "excess_risk_orig": 1.4398882389068604,
+      "excess_risk_cf": 1.4030334949493408,
+      "excess_reduction": 0.03685474395751953
+    },
+    {
+      "date": "2022-02",
+      "intl_shock": 0.2996181547641754,
+      "risk_orig": 4.173312187194824,
+      "risk_cf": 4.138586044311523,
+      "risk_reduction_pct": 0.8321003057062626,
+      "control_mean": 2.9872944355010986,
+      "control_std": 0.5512906908988953,
+      "excess_risk_orig": 1.1860177516937256,
+      "excess_risk_cf": 1.1512916088104248,
+      "excess_reduction": 0.03472614288330078
+    },
+    {
+      "date": "2022-03",
+      "intl_shock": 0.5768778324127197,
+      "risk_orig": 4.397943496704102,
+      "risk_cf": 4.355007648468018,
+      "risk_reduction_pct": 0.9762709960341454,
+      "control_mean": 2.9872944355010986,
+      "control_std": 0.5512906908988953,
+      "excess_risk_orig": 1.410649061203003,
+      "excess_risk_cf": 1.367713212966919,
+      "excess_reduction": 0.042935848236083984
+    },
+    {
+      "date": "2022-04",
+      "intl_shock": 0.5669465661048889,
+      "risk_orig": 6.357598304748535,
+      "risk_cf": 6.269046783447266,
+      "risk_reduction_pct": 1.392845530062914,
+      "control_mean": 2.9872944355010986,
+      "control_std": 0.5512906908988953,
+      "excess_risk_orig": 3.3703038692474365,
+      "excess_risk_cf": 3.281752347946167,
+      "excess_reduction": 0.08855152130126953
+    },
+    {
+      "date": "2022-05",
+      "intl_shock": 0.5636494755744934,
+      "risk_orig": 6.766558647155762,
+      "risk_cf": 6.669947624206543,
+      "risk_reduction_pct": 1.427771896123886,
+      "control_mean": 2.9872944355010986,
+      "control_std": 0.5512906908988953,
+      "excess_risk_orig": 3.779264211654663,
+      "excess_risk_cf": 3.6826531887054443,
+      "excess_reduction": 0.09661102294921875
+    },
+    {
+      "date": "2022-06",
+      "intl_shock": 0.47591763734817505,
+      "risk_orig": 7.089038372039795,
+      "risk_cf": 6.987856864929199,
+      "risk_reduction_pct": 1.427295245230198,
+      "control_mean": 2.9872944355010986,
+      "control_std": 0.5512906908988953,
+      "excess_risk_orig": 4.101743698120117,
+      "excess_risk_cf": 4.00056266784668,
+      "excess_reduction": 0.1011815071105957
+    },
+    {
+      "date": "2022-07",
+      "intl_shock": 0.26223093271255493,
+      "risk_orig": 6.939834117889404,
+      "risk_cf": 6.842137336730957,
+      "risk_reduction_pct": 1.4077682048082352,
+      "control_mean": 2.9872944355010986,
+      "control_std": 0.5512906908988953,
+      "excess_risk_orig": 3.9525396823883057,
+      "excess_risk_cf": 3.8548429012298584,
+      "excess_reduction": 0.09769678115844727
+    },
+    {
+      "date": "2022-08",
+      "intl_shock": 0.1653222143650055,
+      "risk_orig": 5.797182083129883,
+      "risk_cf": 5.716457366943359,
+      "risk_reduction_pct": 1.392481941729784,
+      "control_mean": 2.9872944355010986,
+      "control_std": 0.5512906908988953,
+      "excess_risk_orig": 2.809887647628784,
+      "excess_risk_cf": 2.7291629314422607,
+      "excess_reduction": 0.08072471618652344
+    },
+    {
+      "date": "2022-09",
+      "intl_shock": 0.21649134159088135,
+      "risk_orig": 5.115506172180176,
+      "risk_cf": 5.038710594177246,
+      "risk_reduction_pct": 1.5012312680482864,
+      "control_mean": 2.9872944355010986,
+      "control_std": 0.5512906908988953,
+      "excess_risk_orig": 2.128211736679077,
+      "excess_risk_cf": 2.0514161586761475,
+      "excess_reduction": 0.07679557800292969
+    },
+    {
+      "date": "2022-10",
+      "intl_shock": 0.21091696619987488,
+      "risk_orig": 5.2559404373168945,
+      "risk_cf": 5.173389434814453,
+      "risk_reduction_pct": 1.5706228092312813,
+      "control_mean": 2.9872944355010986,
+      "control_std": 0.5512906908988953,
+      "excess_risk_orig": 2.268646001815796,
+      "excess_risk_cf": 2.1860949993133545,
+      "excess_reduction": 0.0825510025024414
+    }
+  ]
+}
