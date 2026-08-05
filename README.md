@@ -1,5 +1,9 @@
 # Interpretable Graph ODEs Identify Wheat Price Transmission Pathways in Global Trade Networks
 
+<p align="center">
+  <img src="figures/figure1_framework.png" alt="Framework of the Graph ODE wheat price cascade analysis" width="900">
+</p>
+
 This repository contains the code, processed data, archived model outputs, and figure-generation scripts for a manuscript on wheat price cascade prediction in global trade networks.
 
 The project uses a decomposable Graph Ordinary Differential Equation (Graph ODE) to predict short-run positive wheat price cascades, attribute model-implied transmission to exporter-importer pathways, and run counterfactual stress tests on modified trade-network structures. The counterfactual results are model-based stress-test evidence, not estimates of real-world policy effects.
