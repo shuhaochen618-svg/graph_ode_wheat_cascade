@@ -7,14 +7,15 @@ import json
 import os
 import numpy as np
 
-RUNS_DIR = os.path.join(os.path.dirname(__file__), "..", "runs")
+DEFAULT_RUNS_DIR = os.path.join(os.path.dirname(__file__), "..", "runs")
+RUNS_DIR = os.environ.get("RUNS_DIR", DEFAULT_RUNS_DIR)
 
 
 def load(name):
     path = os.path.join(RUNS_DIR, name)
     if not os.path.exists(path):
         raise FileNotFoundError(
-            f"Cannot find {path}. Ensure runs/ directory contains result JSONs."
+            f"Cannot find {path}. Ensure RUNS_DIR points to a result directory."
         )
     with open(path, encoding="utf-8") as f:
         return json.load(f)
@@ -70,12 +71,12 @@ def main():
     cutoff = np.array(iv["cutoff"])
     div3 = np.array(iv["diversify_3"])
     div5 = np.array(iv["diversify_5"])
-    check("Severing mean=+0.8%", cutoff.mean(), 0.8, tol=0.05)
-    check("Severing std=0.5", float(np.std(cutoff)), 0.5, tol=0.05)
-    check("Diversify+3 mean=+0.3%", div3.mean(), 0.3, tol=0.05)
-    check("Diversify+3 std=0.3", float(np.std(div3)), 0.3, tol=0.05)
-    check("Diversify+5 mean=-1.5%", div5.mean(), -1.5, tol=0.05)
-    check("Diversify+5 std=1.3", float(np.std(div5)), 1.3, tol=0.05)
+    check("Edge removal mean=+0.8%", cutoff.mean(), 0.8, tol=0.05)
+    check("Edge removal std=0.5", float(np.std(cutoff)), 0.5, tol=0.05)
+    check("Edge addition top-10 mean=+0.3%", div3.mean(), 0.3, tol=0.05)
+    check("Edge addition top-10 std=0.3", float(np.std(div3)), 0.3, tol=0.05)
+    check("Broad edge addition mean=-1.5%", div5.mean(), -1.5, tol=0.05)
+    check("Broad edge addition std=1.3", float(np.std(div5)), 1.3, tol=0.05)
     check("n_scenarios=22", len(cutoff), 22, tol=0.5)
 
     # --- Synthetic control ---
@@ -97,6 +98,7 @@ def main():
     print("=" * 65)
     print("Paper Numbers vs Experimental Data")
     print("=" * 65)
+    print(f"Result directory: {os.path.abspath(RUNS_DIR)}")
     print(f"\n{'Check':<35} {'Actual':>10} {'Paper':>10} {'Status':>8}")
     print("-" * 65)
     all_ok = True

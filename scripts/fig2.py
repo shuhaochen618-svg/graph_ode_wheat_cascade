@@ -7,9 +7,13 @@ Figure 2 修正版: 修复遮挡问题
 - 子图e: 图例位置调整
 - 子图f: 双轴图例放外面
 """
+import os
 import sys
-sys.path.insert(0, "/home/csh/FAO_3_RL")
-sys.path.insert(0, "/home/csh/FAO_3_RL/scripts")
+from pathlib import Path
+
+BASE_DIR = Path(os.environ.get("FAO_3_RL_ROOT", Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(BASE_DIR))
+sys.path.insert(0, str(BASE_DIR / "scripts"))
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -17,12 +21,12 @@ import matplotlib.dates as mdates
 import numpy as np
 import pandas as pd
 import torch
-import os
 from mvp1_train_v6 import GraphODEModelV6
 
-PROCESSED = "/home/csh/FAO_3_RL/data/processed"
-MODELS_DIR = "/home/csh/FAO_3_RL/models"
-FIG_DIR = "/home/csh/FAO_3_RL/figures"
+PROCESSED = os.environ.get("PROCESSED_DIR", str(BASE_DIR / "data" / "processed"))
+MODELS_DIR = os.environ.get("MODELS_DIR", str(BASE_DIR / "models"))
+FIG_DIR = os.environ.get("FIG_DIR", str(BASE_DIR / "figures"))
+os.makedirs(FIG_DIR, exist_ok=True)
 
 plt.rcParams.update({
     "font.size": 8, "axes.labelsize": 9, "axes.titlesize": 10,
@@ -38,7 +42,7 @@ intl_wheat = intl[intl["commodity"] == "Wheat"]
 trade = pd.read_parquet(f"{PROCESSED}/wheat_trade_graph.parquet")
 node_feat = pd.read_parquet(f"{PROCESSED}/wheat_node_features.parquet")
 
-device = torch.device("cuda")
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 ckpt = torch.load(f"{MODELS_DIR}/graph_ode_best.pt", map_location=device, weights_only=False)
 model = GraphODEModelV6(ckpt["model_config"]["n_countries"], ckpt["model_config"]["hidden_dim"]).to(device)
 model.load_state_dict(ckpt["model_state"])

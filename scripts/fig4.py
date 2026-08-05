@@ -7,9 +7,13 @@ b) 脆弱边流向图: 桑基图风格, 出口国→进口国, 宽度=贡献, �
 c) Graph ODE vs 度中心性: 分组对比, 同一条边在两种指标下的排名差异
 d) 俄罗斯出口边的脆弱性: 俄罗斯对各进口国的贡献分布, 突出最大贡献国
 """
+import os
 import sys
-sys.path.insert(0, "/home/csh/FAO_3_RL")
-sys.path.insert(0, "/home/csh/FAO_3_RL/scripts")
+from pathlib import Path
+
+BASE_DIR = Path(os.environ.get("FAO_3_RL_ROOT", Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(BASE_DIR))
+sys.path.insert(0, str(BASE_DIR / "scripts"))
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -19,13 +23,13 @@ import numpy as np
 import pandas as pd
 import torch
 import json
-import os
 from mvp1_train_v6 import GraphODEModelV6
 
-PROCESSED = "/home/csh/FAO_3_RL/data/processed"
-MODELS_DIR = "/home/csh/FAO_3_RL/models"
-FIG_DIR = "/home/csh/FAO_3_RL/figures"
-RUNS = "/home/csh/FAO_3_RL/runs"
+PROCESSED = os.environ.get("PROCESSED_DIR", str(BASE_DIR / "data" / "processed"))
+MODELS_DIR = os.environ.get("MODELS_DIR", str(BASE_DIR / "models"))
+FIG_DIR = os.environ.get("FIG_DIR", str(BASE_DIR / "figures"))
+RUNS = os.environ.get("RUNS_DIR", str(BASE_DIR / "runs"))
+os.makedirs(FIG_DIR, exist_ok=True)
 
 plt.rcParams.update({
     "font.size": 8, "axes.labelsize": 9, "axes.titlesize": 10,
@@ -46,7 +50,7 @@ NAME_MAP = {
 def short(name):
     return NAME_MAP.get(name, name)[:14]
 
-device = torch.device("cuda")
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 ckpt = torch.load(f"{MODELS_DIR}/graph_ode_best.pt", map_location=device, weights_only=False)
 model = GraphODEModelV6(ckpt["model_config"]["n_countries"], ckpt["model_config"]["hidden_dim"]).to(device)
 model.load_state_dict(ckpt["model_state"])

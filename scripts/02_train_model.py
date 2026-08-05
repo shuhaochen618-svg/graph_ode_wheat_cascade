@@ -10,14 +10,16 @@ import pandas as pd
 import json
 import os
 import sys
+from pathlib import Path
 from sklearn.metrics import roc_auc_score, mean_squared_error
 from torch.utils.data import Dataset, DataLoader
 
-sys.path.insert(0, "/home/csh/FAO_3_RL")
-PROCESSED = "/home/csh/FAO_3_RL/data/processed"
+BASE_DIR = Path(os.environ.get("FAO_3_RL_ROOT", Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(BASE_DIR))
+PROCESSED = os.environ.get("PROCESSED_DIR", str(BASE_DIR / "data" / "processed"))
 SHOCK_THRESH = 0.15
 CASCADE_THRESH = 0.3
-MODELS_DIR = "/home/csh/FAO_3_RL/models"
+MODELS_DIR = os.environ.get("MODELS_DIR", str(BASE_DIR / "models"))
 
 
 # 复用v6的数据加载和模型定义
@@ -116,8 +118,8 @@ def collate(batch):
 
 
 # 导入v6模型(从mvp1_train_v6.py)
-sys.path.insert(0, "/home/csh/FAO_3_RL/scripts")
-from mvp1_train_v6 import GraphODEModelV6, evaluate, train_seed
+sys.path.insert(0, str(BASE_DIR / "scripts"))
+from mvp1_train_v6 import GraphODEModelV6, evaluate, train_seed, set_seed
 
 
 def main():
@@ -139,6 +141,7 @@ def main():
 
     for seed in range(5):
         print(f"\n--- seed {seed} ---")
+        set_seed(seed)
         model = GraphODEModelV6(N, hidden_dim=32).to(device)
         m = train_seed(model, tr, te, device, epochs=150, lr=1e-3, seed=seed, patience=30)
         print(f"  AUC={m['auc']:.4f}, P@10={m['precision_at_10']:.4f}, RMSE={m['rmse']:.4f}")

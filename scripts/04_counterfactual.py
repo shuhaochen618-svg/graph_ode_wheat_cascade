@@ -4,21 +4,25 @@
 1. h_final边贡献: 用ODE积分后的h_final计算边贡献, 对比h0
 2. Synthetic control: 用未受冲击国构造反事实基准, 校准"断开边"的收益
 """
+import os
 import sys
-sys.path.insert(0, "/home/csh/FAO_3_RL")
+from pathlib import Path
+
+BASE_DIR = Path(os.environ.get("FAO_3_RL_ROOT", Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(BASE_DIR))
+sys.path.insert(0, str(BASE_DIR / "scripts"))
 import torch
 import numpy as np
 import pandas as pd
 import json
-import os
 from mvp1_train_v6 import GraphODEModelV6
 from torchdiffeq import odeint
 
-PROCESSED = "/home/csh/FAO_3_RL/data/processed"
-MODELS_DIR = "/home/csh/FAO_3_RL/models"
-RUNS = "/home/csh/FAO_3_RL/runs"
+PROCESSED = os.environ.get("PROCESSED_DIR", str(BASE_DIR / "data" / "processed"))
+MODELS_DIR = os.environ.get("MODELS_DIR", str(BASE_DIR / "models"))
+RUNS = os.environ.get("RUNS_DIR", str(BASE_DIR / "runs"))
 
-device = torch.device("cuda")
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 ckpt = torch.load(os.path.join(MODELS_DIR, "graph_ode_best.pt"),
                   map_location=device, weights_only=False)
 model = GraphODEModelV6(ckpt["model_config"]["n_countries"],
@@ -314,6 +318,7 @@ results = {
     },
     "scenario_details": cf_results,
 }
+os.makedirs(RUNS, exist_ok=True)
 with open(os.path.join(RUNS, "mvp2_final_counterfactual.json"), "w") as f:
     json.dump(results, f, indent=2, ensure_ascii=False)
 print(f"\n结果: {RUNS}/mvp2_final_counterfactual.json")

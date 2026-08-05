@@ -3,7 +3,7 @@ MVP-2 环境 v2: 用v6模型 + magnitude风险指标
 
 关键修正(相比v1):
 1. 风险用magnitude(已验证对A敏感, 31.3%变化), 而非spread范数(无经济学依据)
-2. 用graph_ode_best.pt(v6, AUC=0.819, 已验证贸易图依赖)
+2. 用graph_ode_best.pt(v6 best checkpoint; paper reports 10-seed mean AUC=0.773, 已验证贸易图依赖)
 3. SysRisk = Σ|magnitude_i| × direction_i × vulnerability_i
    - magnitude: 传导幅度(对A敏感)
    - direction: 传导概率
@@ -31,7 +31,7 @@ class GraphODEEnvV2:
         self.lambda_eff = lambda_eff
         self.budget = budget
 
-        # 加载v6模型(已验证AUC=0.819, 贸易图依赖通过)
+        # 加载v6模型(best checkpoint; paper reports 10-seed mean AUC=0.773)
         ckpt = torch.load(os.path.join(MODELS_DIR, "graph_ode_best.pt"),
                           map_location=self.device, weights_only=False)
         from mvp1_train_v6 import GraphODEModelV6

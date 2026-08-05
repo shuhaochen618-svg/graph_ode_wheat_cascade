@@ -1,14 +1,17 @@
 """Figure 3 修正版: 修复遮挡"""
-import sys
-sys.path.insert(0, "/home/csh/FAO_3_RL")
+import os
+from pathlib import Path
+
+BASE_DIR = Path(os.environ.get("FAO_3_RL_ROOT", Path(__file__).resolve().parents[1]))
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import json
 
-FIG_DIR = "/home/csh/FAO_3_RL/figures"
-RUNS = "/home/csh/FAO_3_RL/runs"
+FIG_DIR = os.environ.get("FIG_DIR", str(BASE_DIR / "figures"))
+RUNS = os.environ.get("RUNS_DIR", str(BASE_DIR / "runs"))
+os.makedirs(FIG_DIR, exist_ok=True)
 
 plt.rcParams.update({
     "font.size": 8, "axes.labelsize": 9, "axes.titlesize": 10,
@@ -96,7 +99,7 @@ ax_d = fig.add_subplot(gs[1, 0])
 dep = real["dependency"]
 dep_data = [dep["original"], dep["severed"], dep["diversified"]]
 positions = [1, 2, 3]
-labels_d = ["Original", "Severed\n(A=0)", "Diversified"]
+labels_d = ["Original", "No edges\n(A=0)", "Edge added"]
 colors_d = ["#3182bd", "#e41a1c", "#fdbb84"]
 bp = ax_d.boxplot(dep_data, positions=positions, widths=0.5, patch_artist=True,
                   medianprops=dict(color="black", linewidth=1.5),

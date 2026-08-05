@@ -1,210 +1,148 @@
-# Decomposable Graph Neural ODE for Global Wheat Price Cascade Prediction and Counterfactual Trade Network Intervention
+# Interpretable Graph ODEs Identify Wheat Price Transmission Pathways in Global Trade Networks
 
-> Learning how food price shocks propagate through the global trade network — and how to stop them.
+This repository contains the code, processed data, archived model outputs, and figure-generation scripts for a manuscript on wheat price cascade prediction in global trade networks.
 
-[![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://www.python.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Status](https://img.shields.io/badge/Status-Preprint-orange.svg)]()
+The project uses a decomposable Graph Ordinary Differential Equation (Graph ODE) to predict short-run positive wheat price cascades, attribute model-implied transmission to exporter-importer pathways, and run counterfactual stress tests on modified trade-network structures. The counterfactual results are model-based stress-test evidence, not estimates of real-world policy effects.
 
----
+## Main Results
 
-## Why This Matters
+| Quantity | Paper value | Interpretation |
+|---|---:|---|
+| Graph ODE AUC | 0.773 | Mean test AUC across 10 seeds |
+| Graph ODE median AUC | 0.804 | Median in the 10-seed stability check |
+| SIR AUC | 0.581 | Trainable SIR-inspired baseline |
+| Linear VAR AUC | 0.674 | Linear autoregressive baseline without graph propagation |
+| Graph ODE RMSE | 0.274 | Lowest magnitude-prediction RMSE among tested models |
+| Edge-removal stress test | +0.8% | Lower model-defined risk over 22 scenarios |
+| Excess model-risk reduction | 2.8% | Reduction relative to the non-shock control baseline |
+| Placebo edge removal | +0.5% | Small change in non-shock months |
+| Broad edge addition | -1.5% | Higher model-defined risk under broad edge addition |
 
-When the 2022 Russia–Ukraine crisis hit, international wheat prices surged **58%** in a single month. But the shock didn't spread evenly — Egypt's prices jumped **39%**, while Ukraine's paradoxically *fell* 14%. Why? Because **trade network topology** determines who gets hit, and how hard.
+Positive stress-test values indicate risk reduction under the model-defined systemic-risk metric. Negative values indicate risk increase under that same metric.
 
-This project introduces a **Graph Ordinary Differential Equation (Graph ODE)** that learns these cascade dynamics directly from data — predicting which countries will be affected by a price shock, identifying the most dangerous trade edges, and evaluating counterfactual policy interventions.
+## Model
 
----
+The trade system is represented as a directed weighted graph. The adjacency entry `A_ji(t)` denotes the dependence of importer `i` on exporter `j`, measured as the share of importer `i`'s wheat imports supplied by exporter `j`. In the implementation, adjacency rows index exporters and columns index importers.
 
-## Key Results
+The Graph ODE uses a decomposable right-hand side:
 
-| Metric | Value | Comparison |
-|--------|-------|------------|
-| **Cascade prediction AUC** | **0.773** (median 0.804, 10 seeds) | SIR: 0.581 · VAR: 0.674 |
-| **Magnitude RMSE** | **0.274** | Lowest among all models |
-| **Severing risk reduction** | **+0.8%** (22 scenarios) | Placebo: 0.5% (shock-specific) |
-| **Excess risk reduction** | **2.8%** | Synthetic control validated |
-| **Diversification effect** | **−1.5%** (broad) | Adds transmission pathways |
-
-### The Counterintuitive Finding
-
-**Severing concentrated import dependencies reduces cascade risk, while trade diversification increases it.**
-
-This challenges the prevailing policy assumption that diversification universally enhances resilience. In a price cascade network, each trade edge is a transmission pathway — adding edges creates new routes for shocks to travel, even if each route carries less weight.
-
----
-
-## What's Inside
-
-### Model: Decomposable Graph ODE
-
-The cascade dynamics are modeled as an ODE on the trade graph, with an **interpretable decomposition**:
-
-```
-ḣ_i(t) = -γ_θ(h_i, φ_i) · h_i    +    Σ_j α_θ(h_j, h_i, A_ij, φ_j)
-          └── decay (recovery) ──┘    └─── spread (transmission) ───┘
+```text
+dh_i(t)/dt = -gamma_theta(h_i, phi_i) * h_i
+             + sum_j alpha_theta(h_j, h_i, A_ji, phi_j) * (h_j - h_i)
 ```
 
-- **Decay term** γ: neural network → country-specific recovery capacity (higher self-sufficiency = faster recovery)
-- **Spread term** α: graph attention → trade-edge transmission intensity (modulated by dependency weight & price differential)
-- **Integration**: RK4, 6 steps
-- **Input**: 6-month price history (GRU encoder) + trade graph (lag-1 year) + node features (lag-1 year)
+- `gamma_theta` is the model-implied country-level recovery term.
+- `alpha_theta` is the learned edge-transmission term.
+- The spread term is proportional to `(h_j - h_i)`, so latent price-state differences modulate modeled transmission.
+- Node features `phi_i` include self-sufficiency, log production scale, and net export ratio.
 
-This decomposition enables **edge-level vulnerability attribution** — something neither standard GNNs (node-level only) nor VAR models (no graph structure) can provide.
+## Data Signal
 
-### Counterfactual Analysis Framework
+The manuscript uses monthly producer-price year-over-year log returns:
 
-| Component | Method |
-|-----------|--------|
-| Vulnerable edge identification | Cascade contribution = α_ij × ‖h_i − h_j‖ |
-| Intervention evaluation | Forward simulation with modified adjacency matrix |
-| Causal validation | Synthetic control (non-shock months as baseline) |
-| Robustness check | Placebo test (intervention on non-shock months ≈ 0%) |
-| Dose-response | Non-monotonic: threshold at ~10 severed edges |
+```text
+r_i,t = log(p_i,t) - log(p_i,t-12)
+```
 
-### Data
+This avoids direct exchange-rate conversion and is more robust to currency redenomination and local-currency scale differences. For model input and threshold labels, returns are winsorized to `[-2, 2]` to reduce the effect of extreme price records and currency breaks.
 
-All publicly available — fully reproducible:
+## Prediction Task
 
-| Dataset | Source | Coverage |
-|---------|--------|----------|
-| Monthly producer prices | FAOSTAT | 134 countries, 2010–2025 |
-| Bilateral trade matrix | FAOSTAT | 195×220 countries, 1986–2024 |
-| International benchmarks | World Bank Pink Sheet | Global, 1960–2026 |
-| Production & trade stats | FAOSTAT | 158 countries, 1961–2024 |
+For each international wheat price shock month, the model predicts which countries will experience a positive domestic cascade within the following 3 months.
 
-**Signal design**: Year-over-year log returns (r = log p_t − log p_{t-12}) — cross-country comparable without exchange rate conversion, robust to currency redenominations.
+- Shock month: World Bank wheat benchmark year-over-year return greater than `0.15`.
+- Positive cascade label: domestic wheat producer-price year-over-year return greater than `0.30` within 3 months.
+- Train split: 2011-2020, 25 shock months.
+- Test split: 2021-2024, 22 shock months.
+- Leakage control: trade graphs and node features are lagged by 1 year.
 
----
+## Baselines
 
-## Quick Start
+The baselines use the same train-test split and labels:
 
-### Verify all results (1 minute)
+| Model | Description | AUC |
+|---|---|---:|
+| Persistence | Trainable persistence-style baseline using the last observed return and self-sufficiency | 0.646 |
+| SIR | SIR-inspired baseline with learned beta/gamma propagation parameters | 0.581 |
+| Linear VAR | Linear autoregressive baseline using 6-month price history without graph propagation | 0.674 |
+| Graph ODE | Learned decay-spread dynamics with explicit trade structure | 0.773 |
+
+## Counterfactual Stress Tests
+
+The counterfactual analysis modifies adjacency matrices and re-runs the Graph ODE forward pass. It is a stress test of price-transmission pathways, not a policy recommendation to remove or add real trade links.
+
+| Component | Implementation |
+|---|---|
+| High-contribution edge ranking | `alpha_ji * ||h_i - h_j||` for exporter-to-importer edge `j -> i` |
+| Edge-removal test | Remove selected concentrated import-dependency edges by setting `A_ji = 0` and renormalizing the importer's remaining incoming dependencies |
+| Edge-addition test | Add stylized alternative import-source edges and re-run the forward pass |
+| Control baseline | Non-shock months with World Bank year-over-year `|r| < 0.05` |
+| Placebo check | Apply the same edge-removal modification in non-shock months |
+
+The manuscript reports a 0.8% lower model-defined risk for removing the top-10 concentrated import-dependency edges, a 2.8% reduction in excess model-defined risk relative to the non-shock baseline, and a small 0.5% placebo change.
+
+## Reproduce the Archived Paper Numbers
+
+Run the verifier from the package root:
 
 ```bash
-git clone <repo-url>
 cd graph_ode_wheat_cascade
-pip install -r requirements.txt
 python scripts/verify_reproducibility.py
 ```
 
-This runs **36 automated checks** comparing every number in the paper against the experimental data. Expected output:
+Expected result:
 
-```
+```text
 36/36 checks passed
 ALL OK
 ```
 
-### Full reproduction
+The verifier checks archived paper artifacts in `runs/`. Keep `runs/`, `models/`, and `figures/` as immutable paper artifacts. New retraining runs are stochastic and should write to separate output directories.
+
+## Full Retraining Workflow
+
+Use separate output folders so archived paper artifacts are not overwritten:
 
 ```bash
-# Step 1: Build processed data (requires raw downloads in data/raw/)
+cd graph_ode_wheat_cascade
+export FAO_3_RL_ROOT="$PWD"
+export RUNS_DIR="$PWD/runs_retrain"
+export MODELS_DIR="$PWD/models_retrain"
+export FIG_DIR="$PWD/figures_retrain"
+mkdir -p "$RUNS_DIR" "$MODELS_DIR" "$FIG_DIR"
+
 python scripts/01_build_data.py
-
-# Step 2: Train Graph ODE (10 seeds, ~30 min on 1 GPU)
+python scripts/mvp1_train_v6.py
 python scripts/02_train_model.py
-
-# Step 3: Ablation experiments (5 seeds, ~25 min)
+python scripts/verify_10seed_v2.py
 python scripts/03_ablation.py
-
-# Step 4: Counterfactual analysis + synthetic control (~5 min)
+python scripts/generate_real_data.py
 python scripts/04_counterfactual.py
-
-# Step 5: Generate all figures
 python scripts/05_generate_figures.py
 ```
 
----
+Do not expect a stochastic retraining run to match the archived paper values exactly. Treat new runs as robustness checks unless the same seeds, data, package versions, and archived outputs are used.
 
-## Directory Structure
+## Repository Layout
 
-```
+```text
 graph_ode_wheat_cascade/
-├── README.md
-├── requirements.txt
-├── data/
-│   ├── raw/                    # Raw FAO/World Bank data
-│   └── processed/              # 4 parquet files (ready to use)
-├── src/
-│   ├── models/
-│   │   └── graph_ode.py        # Graph ODE (decay + spread decomposition)
-│   ├── baselines/
-│   │   └── baselines.py        # SIR, LinearVAR, Persistence
-│   ├── rl/
-│   │   └── env.py              # Forward simulation environment
-│   └── data/
-│       └── build_panel.py      # Data preprocessing
-├── scripts/
-│   ├── 01_build_data.py
-│   ├── 02_train_model.py
-│   ├── 03_ablation.py
-│   ├── 04_counterfactual.py
-│   ├── 05_generate_figures.py
-│   └── verify_reproducibility.py   # 36-check automated verification
-├── figures/                    # 4 figures (PNG + PDF)
-├── runs/                       # 6 JSON result files
-└── models/                     # Trained checkpoint
+  data/          Raw and processed data
+  figures/       Archived manuscript figures
+  models/        Archived trained checkpoint
+  runs/          Archived JSON results used by the paper
+  scripts/       Data processing, training, counterfactual, figure, and verification scripts
+  src/           Model, baseline, data, and simulation modules
 ```
 
----
+## Scope and Limitations
 
-## Highlights
-
-### 1. Interpretable by Design
-Unlike black-box GNNs, every prediction decomposes into country-level recovery capacity (decay) and edge-level transmission (spread). Policymakers can see *which* trade relationships are dangerous and *why*.
-
-### 2. Causally Validated Counterfactuals
-The severing intervention is validated with synthetic control + placebo testing — the same causal inference framework used in policy evaluation. The placebo (intervention on non-shock months) yields only 0.5% change, confirming the effect is shock-specific.
-
-### 3. Honest About Limitations
-- Training set is small (25 shock months) — we report 10-seed variability transparently
-- We tried 8 RL approaches for network optimization; none beat greedy search. We report this negative result honestly.
-- The finding applies to *price transmission risk*, not supply availability — we discuss this distinction explicitly.
-
----
-
-## Technical Details
-
-### Node Features (lag-1 year to prevent leakage)
-- Self-sufficiency rate (production / consumption)
-- Log production scale
-- Net export ratio
-
-### Training
-- **Task**: Given an international shock month (yoy > 0.15), predict which countries experience significant positive cascade (yoy > 0.3) within 3 months
-- **Split**: Train 2011–2020 (25 shock months), Test 2021–2024 (22 shock months)
-- **Labels**: Directional (positive cascades only) — international surges transmit as positive shocks to importers
-- **Shock injection**: Export-weighted — export-facing countries receive stronger signals
-
-### Baselines
-| Model | Description | AUC |
-|-------|-------------|-----|
-| Persistence | Last-month prediction | 0.646 |
-| SIR | Fixed β, γ propagation rules | 0.581 |
-| Linear VAR | Country-independent autoregression | 0.674 |
-| **Graph ODE** | **Learned dynamics + trade structure** | **0.773** |
-
----
+- The stress-test metric is model-defined systemic risk, not directly observed welfare, cost, or food-security loss.
+- The counterfactual analysis assumes that the trained Graph ODE generalizes to modified trade topologies.
+- The placebo and non-shock baseline reduce concern about purely topology-driven artifacts, but they do not establish causal policy effects.
+- The analysis is limited to wheat and to the post-2010 FAO monthly producer-price window.
+- The training set contains only 25 shock months, so seed sensitivity remains a real limitation.
 
 ## Citation
 
-A manuscript is currently under review. Citation will be provided upon publication.
-
-```bibtex
-@misc{graph_ode_wheat_cascade,
-  title  = {Decomposable Graph Neural ODE for Global Wheat Price Cascade Prediction and Counterfactual Trade Network Intervention},
-  year   = {2026},
-  note   = {Manuscript under review}
-}
-```
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE).
-
-## Acknowledgments
-
-Data provided by FAOSTAT and the World Bank. Computational resources acknowledged in the manuscript.
+A manuscript is in preparation/review. Formal citation details will be added after publication.

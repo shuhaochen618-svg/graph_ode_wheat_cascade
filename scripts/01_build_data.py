@@ -19,9 +19,11 @@
 import pandas as pd
 import numpy as np
 import os
+from pathlib import Path
 
-RAW = "/home/csh/FAO_3_RL/data/raw"
-PROCESSED = "/home/csh/FAO_3_RL/data/processed"
+BASE_DIR = Path(os.environ.get("FAO_3_RL_ROOT", Path(__file__).resolve().parents[1]))
+RAW = os.environ.get("RAW_DATA_DIR", str(BASE_DIR / "data" / "raw"))
+PROCESSED = os.environ.get("PROCESSED_DIR", str(BASE_DIR / "data" / "processed"))
 os.makedirs(PROCESSED, exist_ok=True)
 
 COMMODITIES = {
